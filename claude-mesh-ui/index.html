@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#141413" />
+  <title>Claude Mesh UI — смесь моделей</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #141413;
+      --panel: #1c1b19;
+      --panel-2: #242320;
+      --border: #2f2d29;
+      --text: #eceae4;
+      --muted: #9f9a8f;
+      --accent: #d97757;
+      --accent-soft: rgba(217, 119, 87, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, textarea, input { font: inherit; }
+
+    aside {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px;
+      overflow-y: auto;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .new-chat {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-2);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .new-chat:hover { border-color: var(--accent); }
+
+    .section-title {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .mix-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .mix-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--panel-2);
+    }
+
+    .mix-item label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .mix-item input[type="checkbox"] { accent-color: var(--accent); }
+
+    .mix-item input[type="range"] {
+      flex: 0 0 64px;
+      width: 64px;
+      accent-color: var(--accent);
+    }
+
+    main {
+      display: flex;
+      min-width: 0;
+      height: 100%;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      height: 56px;
+      flex: 0 0 56px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(20, 20, 19, 0.85);
+      backdrop-filter: blur(8px);
+    }
+
+    .pill {
+      max-width: 70%;
+      overflow: hidden;
+      padding: 5px 10px;
+      border: 1px solid rgba(217, 119, 87, 0.35);
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chat {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      padding: 28px 20px;
+    }
+
+    .msg {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 18px;
+      border-radius: 14px;
+      font-size: 15px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .msg.user {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+
+    .msg.assistant {
+      border-left: 2px solid var(--accent);
+      border-radius: 0;
+      padding-left: 18px;
+    }
+
+    .meta {
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .composer-wrap { padding: 14px 20px 22px; }
+
+    .composer {
+      display: flex;
+      max-width: 780px;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--panel);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 64px;
+      max-height: 220px;
+      resize: vertical;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+    .composer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hint { color: var(--muted); font-size: 12px; }
+
+    button.send {
+      padding: 9px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #141413;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button:disabled { cursor: wait; opacity: 0.65; }
+
+    @media (max-width: 760px) {
+      body { grid-template-columns: minmax(0, 1fr); }
+      aside { display: none; }
+      header { padding: 0 16px; }
+      .chat { padding: 20px 14px; }
+      .composer-wrap { padding: 12px 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <aside aria-label="Настройки моделей">
+    <div class="brand"><span class="dot" aria-hidden="true"></span> Claude Mesh UI</div>
+    <button class="new-chat" id="clearBtn" type="button">+ Новый чат</button>
+    <div class="section-title">Смесь моделей (веса)</div>
+    <div class="mix-list" id="mixList"></div>
+  </aside>
+
+  <main>
+    <header>
+      <span>Оркестратор ответов</span>
+      <span class="pill" id="mixBadge" aria-live="polite">Смесь: 100%</span>
+    </header>
+
+    <div class="chat" id="chat" aria-live="polite" aria-label="Переписка">
+      <div class="msg assistant">
+        <div class="meta">Mesh Router</div>
+        Привет! Выбери модели и их веса на панели слева, затем отправь запрос — приложение соберёт сводный ответ из активных профилей. Сейчас используются демонстрационные ответы. Чтобы подключить настоящие модели, настрой функцию <code>callModelEndpoint()</code>.
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <form class="composer" id="form">
+        <textarea id="prompt" aria-label="Запрос" placeholder="Напиши задачу для смеси моделей..." required></textarea>
+        <div class="composer-foot">
+          <span class="hint">Enter — отправить, Shift+Enter — новая строка</span>
+          <button class="send" id="sendBtn" type="submit">Отправить</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const MODELS = [
+      { id: "gemini-4-carbon", name: "Gemini 4 Carbon", role: "быстрый контекст и синтез", weight: 34, enabled: true },
+      { id: "chatgpt-astra-6-3", name: "ChatGPT Astra 6.3", role: "логика и структура", weight: 33, enabled: true },
+      { id: "claude-opus-5-5", name: "Claude Opus 5.5", role: "глубокий разбор и стиль", weight: 33, enabled: true }
+    ];
+
+    const mixList = document.getElementById("mixList");
+    const mixBadge = document.getElementById("mixBadge");
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const promptEl = document.getElementById("prompt");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function getActiveModels() {
+      return MODELS.filter(model => model.enabled && model.weight > 0);
+    }
+
+    function updateMixBadge() {
+      const active = getActiveModels();
+      const total = active.reduce((sum, model) => sum + model.weight, 0);
+      mixBadge.textContent = total
+        ? active.map(model => `${model.name.split(" ")[0]} ${Math.round((model.weight / total) * 100)}%`).join(" · ")
+        : "Нет активных моделей";
+    }
+
+    function renderMix() {
+      mixList.replaceChildren();
+
+      MODELS.forEach(model => {
+        const row = document.createElement("div");
+        row.className = "mix-item";
+
+        const label = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = model.enabled;
+        checkbox.dataset.id = model.id;
+        checkbox.setAttribute("aria-label", `Включить модель ${model.name}`);
+
+        const name = document.createElement("span");
+        name.textContent = model.name;
+        label.append(checkbox, name);
+
+        const range = document.createElement("input");
+        range.type = "range";
+        range.min = "0";
+        range.max = "100";
+        range.value = String(model.weight);
+        range.dataset.range = model.id;
+        range.setAttribute("aria-label", `Вес модели ${model.name}`);
+
+        row.append(label, range);
+        mixList.append(row);
+      });
+
+      updateMixBadge();
+    }
+
+    mixList.addEventListener("change", event => {
+      const id = event.target.dataset.id;
+      const model = MODELS.find(item => item.id === id);
+      if (!model) return;
+
+      model.enabled = event.target.checked;
+      updateMixBadge();
+    });
+
+    mixList.addEventListener("input", event => {
+      const id = event.target.dataset.range;
+      const model = MODELS.find(item => item.id === id);
+      if (!model) return;
+
+      model.weight = Number(event.target.value);
+      updateMixBadge();
+    });
+
+    function addMessage(role, meta, text) {
+      const message = document.createElement("div");
+      message.className = `msg ${role}`;
+
+      const metadata = document.createElement("div");
+      metadata.className = "meta";
+      metadata.textContent = meta;
+
+      message.append(metadata, document.createTextNode(text));
+      chat.append(message);
+      chat.scrollTop = chat.scrollHeight;
+      return message;
+    }
+
+    async function callModelEndpoint(model, prompt) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      return `[${model.name} / ${model.role}] Черновик по запросу «${prompt.slice(0, 60)}».`;
+    }
+
+    async function runMesh(prompt) {
+      const active = getActiveModels();
+      if (!active.length) {
+        addMessage("assistant", "Mesh Router", "Включи хотя бы одну модель с весом больше нуля.");
+        return;
+      }
+
+      sendBtn.disabled = true;
+      try {
+        const drafts = await Promise.all(
+          active.map(async model => ({ model, text: await callModelEndpoint(model, prompt) }))
+        );
+        const lead = [...drafts].sort((a, b) => b.model.weight - a.model.weight)[0];
+        const summary = [
+          `Ведущий профиль: ${lead.model.name}`,
+          ...drafts.map(({ model, text }) => `• ${model.name} (вес ${model.weight}): ${text}`)
+        ].join("\n\n");
+
+        addMessage("assistant", mixBadge.textContent, summary);
+      } catch (error) {
+        addMessage("assistant", "Mesh Router", `Не удалось получить ответы моделей: ${error.message}`);
+      } finally {
+        sendBtn.disabled = false;
+        promptEl.focus();
+      }
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const text = promptEl.value.trim();
+      if (!text || sendBtn.disabled) return;
+
+      addMessage("user", "Вы", text);
+      promptEl.value = "";
+      runMesh(text);
+    });
+
+    promptEl.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      chat.replaceChildren();
+      const welcome = document.createElement("div");
+      welcome.className = "msg assistant";
+      const metadata = document.createElement("div");
+      metadata.className = "meta";
+      metadata.textContent = "Mesh Router";
+      welcome.append(
+        metadata,
+        document.createTextNode("Новый чат. Выбери модели и их веса, затем отправь запрос.")
+      );
+      chat.append(welcome);
+      promptEl.focus();
+    });
+
+    renderMix();
+  </script>
+</body>
+</html>
